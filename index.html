@@ -1,0 +1,891 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <meta name="theme-color" content="#1a1a2e">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="EL MÁSTER">
+  <link rel="manifest" href="manifest.json">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;900&display=swap" rel="stylesheet">
+  <title>EL MÁSTER — Afinador PRO</title>
+  <style>
+    :root {
+      --bg-primary: #0f0f1a;
+      --bg-secondary: #1a1a2e;
+      --bg-card: #16213e;
+      --text-primary: #e0e0e0;
+      --text-secondary: #a0a0b0;
+      --accent: #ff3366;
+      --success: #00ff88;
+      --warning: #ffaa00;
+      --danger: #ff3333;
+      --neuro-shadow-dark: rgba(0,0,0,0.6);
+      --neuro-shadow-light: rgba(255,255,255,0.04);
+    }
+
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    html, body {
+      width: 100vw; width: 100dvw;
+      height: 100vh; height: 100dvh;
+      overflow: hidden;
+      background: var(--bg-primary);
+      font-family: 'Inter', sans-serif;
+      color: var(--text-primary);
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+    }
+
+    #app {
+      display: flex;
+      flex-direction: column;
+      height: 100%; height: 100dvh;
+      width: 100%;
+      max-width: 480px;
+      margin: 0 auto;
+      padding: env(safe-area-inset-top, 0) 0 env(safe-area-inset-bottom, 0) 0;
+    }
+
+    /* HEADER */
+    header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: clamp(10px, 2.5vh, 18px) clamp(16px, 4vw, 24px);
+      flex-shrink: 0;
+    }
+
+    .header-title {
+      font-size: clamp(18px, 4.5vw, 24px);
+      font-weight: 900;
+      letter-spacing: 0.04em;
+      background: linear-gradient(135deg, #fff 40%, var(--accent));
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+    }
+
+    .badge-pro {
+      font-size: clamp(9px, 2vw, 11px);
+      font-weight: 700;
+      letter-spacing: 0.12em;
+      color: var(--accent);
+      border: 1.5px solid var(--accent);
+      border-radius: 4px;
+      padding: 2px 7px;
+      text-transform: uppercase;
+    }
+
+    /* STATUS DOT */
+    .status-area {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .status-dot {
+      width: 8px; height: 8px;
+      border-radius: 50%;
+      background: var(--danger);
+      transition: background 0.4s ease;
+    }
+    .status-dot.active { background: var(--success); animation: pulse-dot 1.8s ease infinite; }
+
+    @keyframes pulse-dot {
+      0%, 100% { box-shadow: 0 0 0 0 rgba(0,255,136,0.5); }
+      50% { box-shadow: 0 0 0 5px rgba(0,255,136,0); }
+    }
+
+    /* MAIN CONTENT */
+    main {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: clamp(10px, 2vh, 20px);
+      padding: 0 clamp(12px, 3vw, 20px);
+      min-height: 0;
+    }
+
+    /* NOTE DISPLAY */
+    .note-card {
+      background: var(--bg-card);
+      border-radius: 20px;
+      padding: clamp(10px, 2.5vh, 18px) clamp(20px, 6vw, 36px);
+      box-shadow:
+        6px 6px 14px var(--neuro-shadow-dark),
+        -3px -3px 10px var(--neuro-shadow-light);
+      text-align: center;
+      width: 100%;
+      transition: transform 0.2s ease;
+    }
+
+    .note-name {
+      font-size: clamp(52px, 18vw, 96px);
+      font-weight: 900;
+      line-height: 1;
+      transition: color 0.3s ease, text-shadow 0.3s ease;
+      color: var(--text-secondary);
+    }
+    .note-name.tuned {
+      color: var(--success);
+      text-shadow: 0 0 30px rgba(0,255,136,0.4);
+    }
+    .note-name.sharp {
+      color: var(--warning);
+      text-shadow: 0 0 30px rgba(255,170,0,0.35);
+    }
+    .note-name.flat {
+      color: var(--danger);
+      text-shadow: 0 0 30px rgba(255,51,51,0.35);
+    }
+
+    .cents-display {
+      font-size: clamp(13px, 3.5vw, 17px);
+      font-weight: 500;
+      color: var(--text-secondary);
+      margin-top: 4px;
+      letter-spacing: 0.02em;
+      min-height: 22px;
+      transition: color 0.3s ease;
+    }
+
+    .string-indicator {
+      font-size: clamp(11px, 2.8vw, 14px);
+      font-weight: 600;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      color: var(--text-secondary);
+      margin-top: 2px;
+      opacity: 0.7;
+    }
+
+    /* CANVAS */
+    .canvas-wrap {
+      position: relative;
+      width: 100%;
+      aspect-ratio: 1 / 0.58;
+      max-height: 42vh;
+    }
+
+    #tuner-canvas {
+      width: 100%; height: 100%;
+      display: block;
+    }
+
+    /* TUNING SELECTOR */
+    .tuning-btn {
+      background: var(--bg-card);
+      border: none;
+      border-radius: 14px;
+      padding: clamp(10px, 2.5vh, 14px) clamp(16px, 5vw, 24px);
+      width: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      cursor: pointer;
+      box-shadow:
+        5px 5px 12px var(--neuro-shadow-dark),
+        -2px -2px 8px var(--neuro-shadow-light);
+      transition: transform 0.15s ease, box-shadow 0.15s ease;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    .tuning-btn:active { transform: scale(0.97); box-shadow: 2px 2px 8px var(--neuro-shadow-dark), -1px -1px 4px var(--neuro-shadow-light); }
+
+    .tuning-btn-left { text-align: left; }
+    .tuning-label { font-size: clamp(10px, 2.5vw, 12px); color: var(--text-secondary); font-weight: 500; letter-spacing: 0.08em; text-transform: uppercase; }
+    .tuning-name { font-size: clamp(14px, 3.8vw, 18px); font-weight: 700; color: var(--text-primary); margin-top: 2px; }
+
+    .arrow-icon {
+      width: clamp(20px, 5vw, 26px);
+      height: clamp(20px, 5vw, 26px);
+      color: var(--text-secondary);
+      transition: transform 0.3s cubic-bezier(0.34,1.56,0.64,1);
+      flex-shrink: 0;
+    }
+    .arrow-icon.open { transform: rotate(180deg); }
+
+    /* FOOTER */
+    footer {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: clamp(8px, 2vh, 14px) clamp(16px, 4vw, 24px);
+      flex-shrink: 0;
+    }
+
+    .freq-display {
+      font-size: clamp(12px, 3vw, 14px);
+      font-weight: 600;
+      color: var(--text-secondary);
+      font-variant-numeric: tabular-nums;
+      letter-spacing: 0.04em;
+    }
+
+    .status-text {
+      font-size: clamp(10px, 2.5vw, 12px);
+      color: var(--text-secondary);
+      font-weight: 500;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+    }
+
+    /* MODAL */
+    .modal-overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(0,0,0,0.7);
+      backdrop-filter: blur(6px);
+      z-index: 100;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.3s ease;
+    }
+    .modal-overlay.open { opacity: 1; pointer-events: all; }
+
+    .modal-sheet {
+      position: fixed;
+      bottom: 0;
+      left: 50%;
+      transform: translateX(-50%) translateY(100%);
+      width: 100%;
+      max-width: 480px;
+      background: var(--bg-secondary);
+      border-radius: 24px 24px 0 0;
+      z-index: 101;
+      transition: transform 0.38s cubic-bezier(0.32,0.72,0,1);
+      padding-bottom: env(safe-area-inset-bottom, 16px);
+      box-shadow: 0 -8px 40px rgba(0,0,0,0.6);
+    }
+    .modal-sheet.open { transform: translateX(-50%) translateY(0); }
+
+    .modal-handle {
+      width: 40px; height: 4px;
+      background: rgba(255,255,255,0.15);
+      border-radius: 2px;
+      margin: 12px auto 0;
+    }
+
+    .modal-title {
+      font-size: clamp(14px, 3.5vw, 16px);
+      font-weight: 700;
+      color: var(--text-secondary);
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      padding: clamp(12px, 3vh, 16px) clamp(16px, 4vw, 24px) clamp(8px, 2vh, 12px);
+    }
+
+    .tuning-list { list-style: none; }
+
+    .tuning-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: clamp(12px, 3vh, 16px) clamp(16px, 4vw, 24px);
+      cursor: pointer;
+      transition: background 0.15s ease;
+      border-radius: 12px;
+      margin: 0 8px;
+    }
+    .tuning-item:active { background: rgba(255,255,255,0.05); }
+
+    .tuning-item-info { flex: 1; }
+    .tuning-item-name {
+      font-size: clamp(14px, 3.8vw, 16px);
+      font-weight: 600;
+      color: var(--text-primary);
+    }
+    .tuning-item-notes {
+      font-size: clamp(10px, 2.5vw, 12px);
+      color: var(--text-secondary);
+      margin-top: 2px;
+      letter-spacing: 0.04em;
+    }
+
+    .check-icon {
+      width: 20px; height: 20px;
+      color: var(--success);
+      opacity: 0;
+      transition: opacity 0.2s ease;
+      flex-shrink: 0;
+    }
+    .check-icon.visible { opacity: 1; }
+
+    /* PERMISSION OVERLAY */
+    #perm-overlay {
+      position: fixed;
+      inset: 0;
+      background: var(--bg-primary);
+      z-index: 200;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: clamp(20px, 6vw, 40px);
+      gap: 20px;
+      transition: opacity 0.5s ease;
+    }
+    #perm-overlay.hidden { opacity: 0; pointer-events: none; }
+
+    .perm-icon {
+      font-size: clamp(48px, 14vw, 72px);
+      animation: bounce-mic 2s ease infinite;
+    }
+    @keyframes bounce-mic {
+      0%, 100% { transform: translateY(0); }
+      50% { transform: translateY(-10px); }
+    }
+
+    .perm-title {
+      font-size: clamp(22px, 6vw, 30px);
+      font-weight: 900;
+      text-align: center;
+      background: linear-gradient(135deg, #fff, var(--accent));
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+    }
+
+    .perm-desc {
+      font-size: clamp(13px, 3.2vw, 15px);
+      color: var(--text-secondary);
+      text-align: center;
+      line-height: 1.6;
+      max-width: 320px;
+    }
+
+    .perm-btn {
+      background: linear-gradient(135deg, var(--accent), #cc2255);
+      border: none;
+      border-radius: 14px;
+      padding: clamp(14px, 3.5vh, 18px) clamp(32px, 8vw, 48px);
+      font-family: 'Inter', sans-serif;
+      font-size: clamp(14px, 3.8vw, 16px);
+      font-weight: 700;
+      color: #fff;
+      cursor: pointer;
+      box-shadow: 0 4px 24px rgba(255,51,102,0.4);
+      animation: glow-btn 2s ease infinite;
+      transition: transform 0.15s ease;
+    }
+    .perm-btn:active { transform: scale(0.95); }
+
+    @keyframes glow-btn {
+      0%, 100% { box-shadow: 0 4px 24px rgba(255,51,102,0.4); }
+      50% { box-shadow: 0 4px 36px rgba(255,51,102,0.7); }
+    }
+
+    .perm-hint {
+      font-size: clamp(11px, 2.8vw, 13px);
+      color: var(--text-secondary);
+      text-align: center;
+      line-height: 1.5;
+      opacity: 0.7;
+    }
+
+    /* RESPONSIVE */
+    @media (max-width: 360px) {
+      .note-name { font-size: 44px; }
+    }
+    @media (min-width: 768px) {
+      .canvas-wrap { max-height: 38vh; }
+    }
+    @media (min-height: 900px) {
+      main { gap: 28px; }
+    }
+  </style>
+</head>
+<body>
+
+<!-- PERMISSION OVERLAY -->
+<div id="perm-overlay">
+  <div class="perm-icon">🎙️</div>
+  <h1 class="perm-title">EL MÁSTER necesita tu micro</h1>
+  <p class="perm-desc">Para detectar la afinación de tu guitarra necesitamos acceso al micrófono de tu dispositivo.</p>
+  <button class="perm-btn" id="perm-btn">Activar micrófono</button>
+  <p class="perm-hint" id="perm-hint">Requiere HTTPS y permiso de micrófono</p>
+</div>
+
+<!-- APP -->
+<div id="app">
+  <header>
+    <span class="header-title">EL MÁSTER</span>
+    <div style="display:flex; align-items:center; gap:10px;">
+      <div class="status-area">
+        <div class="status-dot" id="status-dot"></div>
+      </div>
+      <span class="badge-pro">PRO</span>
+    </div>
+  </header>
+
+  <main>
+    <!-- NOTE CARD -->
+    <div class="note-card">
+      <div class="note-name" id="note-name">—</div>
+      <div class="string-indicator" id="string-indicator">Esperando señal...</div>
+      <div class="cents-display" id="cents-display"></div>
+    </div>
+
+    <!-- CANVAS -->
+    <div class="canvas-wrap">
+      <canvas id="tuner-canvas"></canvas>
+    </div>
+
+    <!-- TUNING SELECTOR -->
+    <button class="tuning-btn" id="tuning-btn" aria-label="Cambiar afinación">
+      <div class="tuning-btn-left">
+        <div class="tuning-label">Afinación</div>
+        <div class="tuning-name" id="tuning-name-display">Estándar (E A D G B E)</div>
+      </div>
+      <svg class="arrow-icon" id="arrow-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+        <polyline points="6 9 12 15 18 9"/>
+      </svg>
+    </button>
+  </main>
+
+  <footer>
+    <span class="status-text" id="status-text">Sin señal</span>
+    <span class="freq-display" id="freq-display">— Hz</span>
+  </footer>
+</div>
+
+<!-- MODAL -->
+<div class="modal-overlay" id="modal-overlay"></div>
+<div class="modal-sheet" id="modal-sheet">
+  <div class="modal-handle"></div>
+  <div class="modal-title">Afinaciones</div>
+  <ul class="tuning-list" id="tuning-list"></ul>
+</div>
+
+<script>
+(function() {
+
+  // ─── TUNINGS ───────────────────────────────────────────────────────────
+  const TUNINGS = [
+    { name: 'Estándar (E A D G B E)', notes: ['E2','A2','D3','G3','B3','E4'], freqs: [82.41,110.00,146.83,196.00,246.94,329.63] },
+    { name: 'Medio Tono Abajo (Eb)', notes: ['Eb2','Ab2','Db3','Gb3','Bb3','Eb4'], freqs: [77.78,103.83,138.59,185.00,233.08,311.13] },
+    { name: 'Drop D', notes: ['D2','A2','D3','G3','B3','E4'], freqs: [73.42,110.00,146.83,196.00,246.94,329.63] },
+    { name: 'Drop C (Metal)', notes: ['C2','G2','C3','F3','A3','D4'], freqs: [65.41,98.00,130.81,174.61,220.00,293.66] },
+    { name: 'Open G (Keef)', notes: ['D2','G2','D3','G3','B3','D4'], freqs: [73.42,98.00,146.83,196.00,246.94,293.66] },
+    { name: 'DADGAD (Épico)', notes: ['D2','A2','D3','G3','A3','D4'], freqs: [73.42,110.00,146.83,196.00,220.00,293.66] },
+    { name: 'C# Standard (Black Metal)', notes: ['C#2','F#2','B2','E3','G#3','C#4'], freqs: [69.30,92.50,123.47,164.81,207.65,277.18] },
+  ];
+
+  // ─── STATE ─────────────────────────────────────────────────────────────
+  let currentTuningIdx = 0;
+  let audioCtx = null;
+  let analyserNode = null;
+  let sourceNode = null;
+  let animFrameId = null;
+  let needleAngle = 0;       // current displayed angle (radians)
+  let targetAngle = 0;       // target angle
+  let lastValidTime = 0;
+  let isRunning = false;
+  let modalOpen = false;
+  const SILENCE_THRESHOLD = 0.005;
+  const VALID_HOLD_MS = 800;
+
+  // ─── DOM REFS ──────────────────────────────────────────────────────────
+  const permOverlay  = document.getElementById('perm-overlay');
+  const permBtn      = document.getElementById('perm-btn');
+  const permHint     = document.getElementById('perm-hint');
+  const statusDot    = document.getElementById('status-dot');
+  const noteName     = document.getElementById('note-name');
+  const stringInd    = document.getElementById('string-indicator');
+  const centsDisp    = document.getElementById('cents-display');
+  const freqDisp     = document.getElementById('freq-display');
+  const statusText   = document.getElementById('status-text');
+  const tuningBtn    = document.getElementById('tuning-btn');
+  const tuningNameD  = document.getElementById('tuning-name-display');
+  const arrowIcon    = document.getElementById('arrow-icon');
+  const modalOverlay = document.getElementById('modal-overlay');
+  const modalSheet   = document.getElementById('modal-sheet');
+  const tuningList   = document.getElementById('tuning-list');
+  const canvas       = document.getElementById('tuner-canvas');
+  const ctx          = canvas.getContext('2d');
+
+  // ─── INIT ──────────────────────────────────────────────────────────────
+  if (!navigator.mediaDevices || !window.AudioContext && !window.webkitAudioContext) {
+    permHint.textContent = 'Tu navegador no soporta Web Audio API. Usa Chrome o Safari moderno.';
+    permBtn.disabled = true;
+  } else if (location.protocol !== 'https:' && location.hostname !== 'localhost') {
+    permHint.textContent = '⚠️ Requiere HTTPS. Despliega en GitHub Pages o usa localhost.';
+    permBtn.disabled = true;
+  }
+
+  buildTuningList();
+  resizeCanvas();
+  drawCanvas(0, null, true);
+
+  window.addEventListener('resize', () => { resizeCanvas(); drawCanvas(needleAngle, null, !isRunning); });
+
+  // ─── PERMISSION ────────────────────────────────────────────────────────
+  permBtn.addEventListener('click', async () => {
+    permBtn.textContent = 'Conectando...';
+    permBtn.disabled = true;
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false }, video: false });
+      initAudio(stream);
+      permOverlay.classList.add('hidden');
+      setTimeout(() => { permOverlay.style.display = 'none'; }, 600);
+    } catch (err) {
+      permBtn.disabled = false;
+      permBtn.textContent = 'Reintentar';
+      if (err.name === 'NotAllowedError') {
+        permHint.innerHTML = '❌ Permiso denegado.<br>iOS: Ajustes → Safari → Micrófono → Permitir<br>Android: Ajustes del sitio → Micrófono → Permitir';
+      } else {
+        permHint.textContent = 'Error: ' + err.message;
+      }
+    }
+  });
+
+  // ─── AUDIO INIT ────────────────────────────────────────────────────────
+  function initAudio(stream) {
+    try {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      audioCtx = new AC({ latencyHint: 'interactive', sampleRate: 44100 });
+      analyserNode = audioCtx.createAnalyser();
+      analyserNode.fftSize = 4096;
+      analyserNode.smoothingTimeConstant = 0.3;
+      sourceNode = audioCtx.createMediaStreamSource(stream);
+      sourceNode.connect(analyserNode);
+      isRunning = true;
+      statusDot.classList.add('active');
+      statusText.textContent = 'Escuchando';
+      loop();
+    } catch (e) {
+      statusText.textContent = 'Error de audio';
+    }
+  }
+
+  // ─── PAGE VISIBILITY ───────────────────────────────────────────────────
+  document.addEventListener('visibilitychange', () => {
+    if (!audioCtx) return;
+    if (document.hidden) {
+      if (audioCtx.state === 'running') audioCtx.suspend();
+      cancelAnimationFrame(animFrameId);
+    } else {
+      if (audioCtx.state === 'suspended') audioCtx.resume();
+      if (isRunning) loop();
+    }
+  });
+
+  // ─── MAIN LOOP ─────────────────────────────────────────────────────────
+  function loop() {
+    animFrameId = requestAnimationFrame(loop);
+
+    const bufLen = analyserNode.fftSize;
+    const buf = new Float32Array(bufLen);
+    analyserNode.getFloatTimeDomainData(buf);
+
+    // RMS silence check
+    let rms = 0;
+    for (let i = 0; i < bufLen; i++) rms += buf[i] * buf[i];
+    rms = Math.sqrt(rms / bufLen);
+
+    const now = performance.now();
+
+    if (rms < SILENCE_THRESHOLD) {
+      if (now - lastValidTime > VALID_HOLD_MS) {
+        setNoSignal();
+      }
+      // animate needle back to center
+      targetAngle = 0;
+      animateAndDraw();
+      return;
+    }
+
+    const freq = mcleodPitch(buf, audioCtx.sampleRate);
+    if (!freq) {
+      if (now - lastValidTime > VALID_HOLD_MS) setNoSignal();
+      animateAndDraw();
+      return;
+    }
+
+    lastValidTime = now;
+    updateDisplay(freq);
+  }
+
+  // ─── McLeod Pitch ──────────────────────────────────────────────────────
+  function mcleodPitch(buf, sampleRate) {
+    const n = buf.length;
+    const minPeriod = Math.floor(sampleRate / 1400);
+    const maxPeriod = Math.floor(sampleRate / 50);
+
+    // Autocorrelation
+    const acf = new Float32Array(maxPeriod + 1);
+    for (let lag = minPeriod; lag <= maxPeriod; lag++) {
+      let sum = 0;
+      for (let i = 0; i < n - lag; i++) sum += buf[i] * buf[i + lag];
+      acf[lag] = sum;
+    }
+
+    // Find best peak
+    let bestLag = -1, bestVal = -Infinity;
+    for (let lag = minPeriod + 1; lag < maxPeriod; lag++) {
+      if (acf[lag] > acf[lag-1] && acf[lag] >= acf[lag+1] && acf[lag] > bestVal) {
+        bestVal = acf[lag];
+        bestLag = lag;
+      }
+    }
+
+    if (bestLag < 0 || bestVal < 0.01) return null;
+
+    // Parabolic interpolation
+    const prev = acf[bestLag - 1], curr = acf[bestLag], next = acf[bestLag + 1];
+    const refinedLag = bestLag + 0.5 * (prev - next) / (prev - 2 * curr + next);
+    return sampleRate / refinedLag;
+  }
+
+  // ─── DISPLAY UPDATE ────────────────────────────────────────────────────
+  function updateDisplay(freq) {
+    const tuning = TUNINGS[currentTuningIdx];
+    // Find closest string
+    let bestIdx = 0, bestCents = Infinity;
+    for (let i = 0; i < tuning.freqs.length; i++) {
+      const c = Math.abs(1200 * Math.log2(freq / tuning.freqs[i]));
+      if (c < bestCents) { bestCents = c; bestIdx = i; }
+    }
+
+    const stdFreq = tuning.freqs[bestIdx];
+    const cents = 1200 * Math.log2(freq / stdFreq);
+    const clamped = Math.max(-50, Math.min(50, cents));
+    const note = tuning.notes[bestIdx];
+
+    // Needle angle: maps -50..+50 cents to -PI/2..+PI/2 of a half arc
+    const halfArc = Math.PI * 0.7; // ±63°
+    targetAngle = (clamped / 50) * halfArc;
+
+    // Note color
+    noteName.className = 'note-name';
+    if (Math.abs(cents) <= 5) {
+      noteName.classList.add('tuned');
+      if (navigator.vibrate) navigator.vibrate(10);
+    } else if (cents > 5) {
+      noteName.classList.add('sharp');
+    } else {
+      noteName.classList.add('flat');
+    }
+
+    noteName.textContent = note.replace(/[0-9]/g, '');
+    stringInd.textContent = `Cuerda ${bestIdx + 1} — ${note}`;
+    freqDisp.textContent = freq.toFixed(1) + ' Hz';
+
+    if (Math.abs(cents) <= 5) {
+      centsDisp.textContent = '✓ Afinado';
+      centsDisp.style.color = 'var(--success)';
+    } else if (cents > 0) {
+      centsDisp.textContent = `+${cents.toFixed(1)} ¢ — Bajar`;
+      centsDisp.style.color = 'var(--warning)';
+    } else {
+      centsDisp.textContent = `${cents.toFixed(1)} ¢ — Subir`;
+      centsDisp.style.color = 'var(--danger)';
+    }
+
+    statusText.textContent = 'Detectando';
+    animateAndDraw(cents);
+  }
+
+  function setNoSignal() {
+    noteName.className = 'note-name';
+    noteName.textContent = '—';
+    stringInd.textContent = 'Esperando señal...';
+    centsDisp.textContent = '';
+    centsDisp.style.color = '';
+    freqDisp.textContent = '— Hz';
+    statusText.textContent = 'Sin señal';
+    targetAngle = 0;
+  }
+
+  // ─── ANIMATION + CANVAS ────────────────────────────────────────────────
+  function animateAndDraw(cents) {
+    needleAngle += (targetAngle - needleAngle) * 0.15;
+    drawCanvas(needleAngle, cents, false);
+  }
+
+  function resizeCanvas() {
+    const wrap = canvas.parentElement;
+    canvas.width = wrap.clientWidth * window.devicePixelRatio;
+    canvas.height = wrap.clientHeight * window.devicePixelRatio;
+    canvas.style.width = wrap.clientWidth + 'px';
+    canvas.style.height = wrap.clientHeight + 'px';
+  }
+
+  function drawCanvas(angle, cents, idle) {
+    const W = canvas.width, H = canvas.height;
+    const dpr = window.devicePixelRatio;
+    ctx.clearRect(0, 0, W, H);
+
+    const cx = W / 2;
+    const cy = H * 0.88;
+    const R = Math.min(W, H * 1.5) * 0.75;
+    const arcStart = Math.PI + Math.PI * 0.15;
+    const arcEnd   = -Math.PI * 0.15;
+    const halfArc  = Math.PI * 0.7;
+
+    // Arc background
+    ctx.beginPath();
+    ctx.arc(cx, cy, R, arcStart, arcEnd, false);
+    ctx.strokeStyle = 'rgba(255,255,255,0.06)';
+    ctx.lineWidth = 2 * dpr;
+    ctx.stroke();
+
+    // Tick marks
+    for (let c = -50; c <= 50; c += 5) {
+      const a = Math.PI + halfArc * (c / 50);
+      const isMajor = c % 25 === 0;
+      const tickLen = isMajor ? 14 * dpr : 7 * dpr;
+      const r0 = R - tickLen, r1 = R + 2 * dpr;
+      ctx.beginPath();
+      ctx.moveTo(cx + Math.cos(a) * r0, cy + Math.sin(a) * r0);
+      ctx.lineTo(cx + Math.cos(a) * r1, cy + Math.sin(a) * r1);
+      ctx.strokeStyle = isMajor ? 'rgba(255,255,255,0.35)' : 'rgba(255,255,255,0.12)';
+      ctx.lineWidth = (isMajor ? 2 : 1) * dpr;
+      ctx.stroke();
+
+      if (isMajor && c !== 0) {
+        const tr = R - 22 * dpr;
+        ctx.fillStyle = 'rgba(160,160,176,0.7)';
+        ctx.font = `${10 * dpr}px Inter, sans-serif`;
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText((c > 0 ? '+' : '') + c, cx + Math.cos(a) * tr, cy + Math.sin(a) * tr);
+      }
+    }
+
+    // Center label
+    ctx.fillStyle = 'rgba(255,255,255,0.18)';
+    ctx.font = `bold ${9 * dpr}px Inter, sans-serif`;
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText('0', cx + Math.cos(Math.PI) * (R - 22 * dpr), cy + Math.sin(Math.PI) * (R - 22 * dpr));
+
+    // Tuned zone arc
+    const tunedHalf = halfArc * (5 / 50);
+    ctx.beginPath();
+    ctx.arc(cx, cy, R, Math.PI - tunedHalf, Math.PI + tunedHalf, false);
+    ctx.strokeStyle = 'rgba(0,255,136,0.22)';
+    ctx.lineWidth = 4 * dpr;
+    ctx.stroke();
+
+    // Determine needle color
+    let tuned = false;
+    if (!idle && cents !== null && cents !== undefined) {
+      tuned = Math.abs(cents) <= 5;
+    }
+    const needleColor = idle ? 'rgba(160,160,176,0.5)' : tuned ? '#00ff88' : '#ff3366';
+
+    // Needle
+    const needleA = Math.PI + angle;
+    const needleLen = R - 10 * dpr;
+    const nx = cx + Math.cos(needleA) * needleLen;
+    const ny = cy + Math.sin(needleA) * needleLen;
+
+    // Needle glow
+    if (!idle) {
+      const glowGrad = ctx.createRadialGradient(nx, ny, 0, nx, ny, 18 * dpr);
+      glowGrad.addColorStop(0, tuned ? 'rgba(0,255,136,0.6)' : 'rgba(255,51,102,0.6)');
+      glowGrad.addColorStop(1, 'transparent');
+      ctx.beginPath();
+      ctx.arc(nx, ny, 18 * dpr, 0, Math.PI * 2);
+      ctx.fillStyle = glowGrad;
+      ctx.fill();
+    }
+
+    ctx.beginPath();
+    ctx.moveTo(cx, cy);
+    ctx.lineTo(nx, ny);
+    ctx.strokeStyle = needleColor;
+    ctx.lineWidth = 2.5 * dpr;
+    ctx.lineCap = 'round';
+    ctx.shadowColor = needleColor;
+    ctx.shadowBlur = idle ? 0 : 8 * dpr;
+    ctx.stroke();
+    ctx.shadowBlur = 0;
+
+    // Needle tip dot
+    ctx.beginPath();
+    ctx.arc(nx, ny, 4 * dpr, 0, Math.PI * 2);
+    ctx.fillStyle = needleColor;
+    ctx.fill();
+
+    // Center pivot
+    const pivotGrad = ctx.createRadialGradient(cx, cy, 0, cx, cy, 10 * dpr);
+    pivotGrad.addColorStop(0, '#e0e0e0');
+    pivotGrad.addColorStop(1, '#555');
+    ctx.beginPath();
+    ctx.arc(cx, cy, 8 * dpr, 0, Math.PI * 2);
+    ctx.fillStyle = pivotGrad;
+    ctx.fill();
+  }
+
+  // ─── TUNING MODAL ──────────────────────────────────────────────────────
+  function buildTuningList() {
+    tuningList.innerHTML = '';
+    TUNINGS.forEach((t, i) => {
+      const li = document.createElement('li');
+      li.className = 'tuning-item';
+      li.innerHTML = `
+        <div class="tuning-item-info">
+          <div class="tuning-item-name">${t.name}</div>
+          <div class="tuning-item-notes">${t.notes.join(' · ')}</div>
+        </div>
+        <svg class="check-icon ${i === currentTuningIdx ? 'visible' : ''}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+          <polyline points="20 6 9 17 4 12"/>
+        </svg>`;
+      li.addEventListener('click', () => selectTuning(i));
+      tuningList.appendChild(li);
+    });
+  }
+
+  function selectTuning(idx) {
+    currentTuningIdx = idx;
+    tuningNameD.textContent = TUNINGS[idx].name;
+    setNoSignal();
+    buildTuningList();
+    closeModal();
+  }
+
+  tuningBtn.addEventListener('click', openModal);
+  modalOverlay.addEventListener('click', closeModal);
+
+  function openModal() {
+    modalOpen = true;
+    modalOverlay.classList.add('open');
+    modalSheet.classList.add('open');
+    arrowIcon.classList.add('open');
+  }
+  function closeModal() {
+    modalOpen = false;
+    modalOverlay.classList.remove('open');
+    modalSheet.classList.remove('open');
+    arrowIcon.classList.remove('open');
+  }
+
+  // Idle draw loop to keep canvas alive
+  function idleLoop() {
+    if (!isRunning) {
+      needleAngle += (0 - needleAngle) * 0.1;
+      drawCanvas(needleAngle, null, true);
+      requestAnimationFrame(idleLoop);
+    }
+  }
+  idleLoop();
+
+  // ─── SERVICE WORKER ────────────────────────────────────────────────────
+  if ('serviceWorker' in navigator) {
+    window.addEventListener('load', () => {
+      navigator.serviceWorker.register('sw.js').catch(() => {});
+    });
+  }
+
+})();
+</script>
+</body>
+</html>
